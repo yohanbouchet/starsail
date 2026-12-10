@@ -16,12 +16,12 @@ Yohan Bouchet, Responsable DevOps · novembre 2026
 
 ## Synthèse
 
-StarSail dispose d'un socle sain (conteneurs, Ansible, préproduction
+StarSail dispose d'un socle sain (containers, Ansible, préproduction
 identique à la production), mais le chemin du code à la production est
 manuel, passe par e-mail et n'est pas tracé. Quatre problèmes en
 découlent : des failles découvertes trop tard (des CVE sont déjà en
 production), des images construites sur les postes et mal identifiées,
-des tests et des mises en production manuels avec coupure, des retours
+des tests et des deployments manuels avec coupure, des retours
 par e-mail et des savoirs portés par peu de personnes ; aucune
 sauvegarde n'est par ailleurs décrite. Cinq axes sont recommandés, par
 priorité : intégrer la sécurité dans la chaîne, automatiser la
@@ -52,13 +52,13 @@ livraisons manuelles, tests partiels, communication perfectible entre
 Dev et Ops, absence d'automatisation complète de la chaîne CI/CD. C'est
 dans ce contexte que la Responsable Qualité et Amélioration Continue a
 confié cet audit au Responsable DevOps, avec un objectif : améliorer la
-qualité, la sécurité et la rapidité des déploiements.
+qualité, la sécurité et la rapidité des deployments.
 
 ### 1.2 Périmètre de l'audit
 
 L'audit porte sur la chaîne de livraison de StarMap, depuis le poste du
-développeur jusqu'à la mise en production : construction, tests,
-contrôles de sécurité, déploiement et supervision.
+développeur jusqu'au deployment : construction, tests,
+contrôles de sécurité, deployment et monitoring.
 
 **Périmètre technique**
 
@@ -66,16 +66,16 @@ contrôles de sécurité, déploiement et supervision.
 |---|---|
 | Environnement de développement | Postes des développeurs, Docker Compose, PostgreSQL |
 | Environnement de test / préproduction (staging) | Serveur Debian « iso-production » ; il est supposé héberger aussi l'environnement de démonstration utilisé avec le client, absent du schéma d'infrastructure |
-| Environnement de production | Serveur Debian, conteneurs déployés par Ansible et des scripts Bash, supervision des journaux et des métriques HTTP |
-| Outils transverses | Registre Docker interne, Trivy, Git |
+| Environnement de production | Serveur Debian, containers déployés par Ansible et des scripts Bash, monitoring des logs et des métriques HTTP |
+| Outils transverses | Registry Docker interne, Trivy, Git |
 
 **Périmètre organisationnel**
 
 | Acteur | Rôle dans la chaîne |
 |---|---|
-| Équipe Dev (4 personnes) | Développement, tests, construction des images, rédaction de la procédure de déploiement |
-| Équipe Ops (2 personnes) | Analyse de sécurité, tests, déploiement, supervision |
-| Client | Priorisation, campagnes de test, choix de la date de mise en production |
+| Équipe Dev (4 personnes) | Développement, tests, construction des images, rédaction de la procédure de deployment |
+| Équipe Ops (2 personnes) | Analyse de sécurité, tests, deployment, monitoring |
+| Client | Priorisation, campagnes de test, choix de la date de deployment |
 
 **Hors périmètre** : la version mobile de StarMap, citée sans aucune
 description ; le modèle d'intelligence artificielle et le pôle R&D ;
@@ -85,8 +85,8 @@ les processus internes du client.
 **Premières hypothèses.** À la première lecture des documents, cinq
 causes semblaient expliquer la plupart des difficultés : des images
 construites sur les postes, avec un tag transmis par e-mail ; l'absence
-de CI (Continuous Integration), qui fait découvrir bugs et CVE trop tard ; une
-mise en production manuelle, avec coupure ; des retours par e-mail ;
+de CI (Continuous Integration), qui fait découvrir bugs et CVE trop tard ; un
+deployment manuel, avec coupure ; des retours par e-mail ;
 des versions, secrets et droits non inventoriés. Les sections 3 à 5 les
 vérifient et les complètent.
 
@@ -143,7 +143,7 @@ hypothèses ou points à vérifier.
 
 Les risques de sécurité sont analysés à l'aide de référentiels publics :
 l'OWASP Top 10 (risques des applications web) et l'OWASP Top 10 des
-risques CI/CD (risques des chaînes d'intégration et de déploiement).
+risques CI/CD (risques des chaînes d'intégration et de deployment).
 
 Une IA (Claude, d'Anthropic) a été utilisée comme assistant pour relire
 les documents, proposer des formulations et vérifier la cohérence.
@@ -155,8 +155,8 @@ L'analyse, les choix et le contenu final ont été décidés par l'auditeur.
 
 StarMap est hébergé sur deux serveurs Debian, l'un de test et
 préproduction, l'autre de production, auxquels s'ajoutent les postes des
-développeurs. Les images Docker sont stockées dans un registre interne
-partagé et analysées avec Trivy avant chaque déploiement.
+développeurs. Les images Docker sont stockées dans un registry interne
+partagé et analysées avec Trivy avant chaque deployment.
 
 Le tableau suivant reprend les technologies citées par les équipes, leur
 rôle dans la chaîne, leur niveau déclaré dans les questionnaires et l'état
@@ -168,16 +168,16 @@ de leur fin de support (source : endoflife.date, consulté le 17/11/2026).
 | TypeScript / Stimulus | Interface web (front-end) | Dev | Bon | non précisée | — |
 | Composer / NPM | Gestion des dépendances PHP et JavaScript | Dev | Bon | non précisée | Node.js 22, 24 et 26 maintenus |
 | PHPUnit / Jest | Tests unitaires et d'intégration | Dev | Très bon / Moyen | non précisée | — |
-| Docker Compose / Docker | Environnement de développement ; images et conteneurs en préproduction et en production | Dev / Ops | Moyen / Bon | non précisée | Docker Engine 29 maintenu ; 25.0 jusqu'au 04/12/2026 |
+| Docker Compose / Docker | Environnement de développement ; images et containers en préproduction et en production | Dev / Ops | Moyen / Bon | non précisée | Docker Engine 29 maintenu ; 25.0 jusqu'au 04/12/2026 |
 | PostgreSQL | Base de données (catalogue d'étoiles) | Dev et Ops | Moyen | non précisée | 14 terminé le 12/11/2026 ; 15 à 18 maintenus |
 | Debian | Système des deux serveurs | Ops | Bon | « stable » | 13 (stable) maintenue ; 12 en support étendu jusqu'au 30/06/2028 |
 | Apt | Gestion des paquets des serveurs Debian | Ops | Bon | — | — |
-| Bash / Ansible | Configuration des serveurs et déploiement des conteneurs | Ops | Très bon / Bon | non précisée | — |
+| Bash / Ansible | Configuration des serveurs et deployment des containers | Ops | Très bon / Bon | non précisée | — |
 | TestInfra / BashUnit | Tests d'infrastructure | Ops | Bon | non précisée | — |
-| Trivy | Analyse des failles (CVE) de l'image avant déploiement | Ops | non indiqué | non précisée | — |
+| Trivy | Analyse des failles (CVE) de l'image avant deployment | Ops | non indiqué | non précisée | — |
 | Git, VS Code | Gestion des versions du code ; éditeur | Dev | non indiqué | — | — |
 
-### 3.2 Processus de développement et déploiement
+### 3.2 Processus de développement et deployment
 
 ```mermaid
 ---
@@ -200,15 +200,15 @@ flowchart TB
     D1["Développement et tests unitaires<br/><i>Docker Compose, PHPUnit, Jest</i>"]
     D2["Livraison de démonstration<br/><i>environnement de démonstration</i>"]
     D3["F1 · Construction de l'image sur le poste<br/><i>Docker</i>"]
-    D4["F2 · Envoi au registre et procédure écrite<br/><i>registre interne</i>"]
+    D4["F2 · Envoi au registry et procédure écrite<br/><i>registry interne</i>"]
     D1 --> D2 --> D3 --> D4
   end
   subgraph OPS["Équipe Ops"]
     direction LR
     O1["F4 · Analyse de l'image<br/><i>Trivy</i>"]
     O2["F5 · Préproduction et tests de la procédure<br/><i>Ansible, Bash</i>"]
-    O3["F6 · Mise en production, accès coupé<br/><i>Ansible, Bash</i>"]
-    O4["Supervision<br/><i>journaux, métriques HTTP</i>"]
+    O3["F6 · Deployment, accès coupé<br/><i>Ansible, Bash</i>"]
+    O4["Monitoring<br/><i>logs, métriques HTTP</i>"]
     O1 --> O2 -->|date fixée avec le client| O3 --> O4
   end
   CLIENT <-->|"évolutions, campagne de test"| DEV
@@ -238,12 +238,12 @@ Une évolution suit le chemin suivant. Le client priorise les évolutions
 avec l'équipe Dev, qui développe et lance les tests unitaires sur ses
 postes, puis livre une démonstration testée avec le client. L'image
 Docker est ensuite construite sur le poste d'un développeur (F1), envoyée
-au registre interne et accompagnée d'une procédure écrite (F2). Le tag de
+au registry interne et accompagnée d'une procédure écrite (F2). Le tag de
 l'image et la procédure sont transmis aux Ops par e-mail (F3). Les Ops
 analysent l'image avec Trivy (F4), la déploient en préproduction et
 rejouent les tests de la procédure (F5), puis fixent une date avec le
 client et mettent en production en coupant l'accès (F6). Les anomalies
-détectées par la supervision, les bugs et les alertes de sécurité
+détectées par le monitoring, les bugs et les alertes de sécurité
 reviennent aux Dev par e-mail (F7).
 
 ### 3.3 Analyse des workflows Dev et Ops
@@ -252,15 +252,15 @@ reviennent aux Dev par e-mail (F7).
 
 | Échange | Sens | Canal | Source |
 |---|---|---|---|
-| Tag de l'image et procédure de déploiement | Dev → Ops | e-mail | p. 3 ; questionnaire Ops p. 7 |
-| Bugs ou questions sur la procédure de déploiement | Ops → Dev | e-mail | questionnaires Dev p. 5 et Ops p. 7 |
+| Tag de l'image et procédure de deployment | Dev → Ops | e-mail | p. 3 ; questionnaire Ops p. 7 |
+| Bugs ou questions sur la procédure de deployment | Ops → Dev | e-mail | questionnaires Dev p. 5 et Ops p. 7 |
 | Erreurs HTTP 5xx constatées en production | Ops → Dev | e-mail | questionnaire Ops p. 7 |
 | Alertes de sécurité (CVE dans l'image en production) | Ops → Dev | e-mail | p. 3 ; questionnaires Dev p. 5 et Ops p. 7 |
-| Date de mise en production | Ops ↔ client | non précisé | questionnaire Ops p. 7 |
-| Notification de mise en production | Ops → client et Dev | e-mail | questionnaire Ops p. 7 |
+| Date de deployment | Ops ↔ client | non précisé | questionnaire Ops p. 7 |
+| Notification de deployment | Ops → client et Dev | e-mail | questionnaire Ops p. 7 |
 
 Les équipes Dev et Ops citent les trois mêmes types d'échanges : bugs liés
-au déploiement, anomalies après la mise en production et alertes de
+au deployment, anomalies après le deployment et alertes de
 sécurité. Elles s'accordent donc sur les difficultés. Ces retours passent
 par e-mail, « souvent avec retard » (p. 3).
 
@@ -269,7 +269,7 @@ par e-mail, « souvent avec retard » (p. 3).
 - Les tests sont menés deux fois à la main : d'abord par le client et
   les Dev sur l'environnement de démonstration, puis par les Ops en
   préproduction.
-- La procédure de déploiement est rédigée par les Dev, puis rejouée pas
+- La procédure de deployment est rédigée par les Dev, puis rejouée pas
   à pas par les Ops.
 - Le tag de l'image est recopié à la main dans un e-mail.
 
@@ -280,7 +280,7 @@ par e-mail, « souvent avec retard » (p. 3).
   développeurs en ont discuté » (questionnaire Ops, p. 6).
 - L'équipe Ops compte deux personnes : le Lead Ops, spécialiste de Bash et
   d'Ansible, et un Senior Ops, responsable de la sécurité et de la
-  supervision. Côté Dev, l'automatisation (Docker, NPM) est confiée au
+  monitoring. Côté Dev, l'automatisation (Docker, NPM) est confiée au
   stagiaire (questionnaires Dev p. 4 et Ops p. 6).
 
 ## 4. Analyse SWOT
@@ -292,18 +292,18 @@ les risques de sécurité figurent dans les faiblesses et les menaces.
 
 | | Utile | Nuisible |
 |---|---|---|
-| **Interne** | **Forces**<br>S1 Application conteneurisée, registre interne<br>S2 Préproduction identique à la production<br>S3 Analyse Trivy avant chaque déploiement<br>S4 Ansible et tests d'infrastructure<br>S5 Très bon niveau PHP/Symfony et PHPUnit<br>S6 Équipes coordonnées, démonstration au client, propositions d'outils<br>S7 Supervision de la production | **Faiblesses**<br>W1 Images construites sur les postes (F1)<br>W2 Nommage des images non respecté (F2)<br>W3 Relais et retours par e-mail, avec retard (F3, F7)<br>W4 Tests manuels, partiels et refaits deux fois (F5)<br>W5 Résultats de Trivy non suivis, CVE en production (F4)<br>W6 Mise en production manuelle avec coupure (F6)<br>W7 Aucune preuve de SAST, SCA, signature ni gestion des secrets<br>W8 Versions non inventoriées<br>W9 Savoirs portés par peu de personnes<br>W10 Aucune sauvegarde décrite, un seul serveur de production |
-| **Externe** | **Opportunités**<br>O1 Socle existant (Docker, Ansible, registre)<br>O2 Outils CI/CD et de sécurité gratuits ou open source<br>O3 Pratiques DevSecOps et indicateurs DORA<br>O4 Notifications et tickets automatiques<br>O5 Équipes demandeuses d'automatisation | **Menaces**<br>T1 Faille exploitée en production<br>T2 Fin de support d'une brique non inventoriée<br>T3 Attaque par la chaîne d'approvisionnement<br>T4 Déploiement d'une mauvaise version<br>T5 Départ d'une personne clé<br>T6 Perte de réactivité face à la concurrence<br>T7 Perte du serveur de production |
+| **Interne** | **Forces**<br>S1 Application en containers, registry interne<br>S2 Préproduction identique à la production<br>S3 Analyse Trivy avant chaque deployment<br>S4 Ansible et tests d'infrastructure<br>S5 Très bon niveau PHP/Symfony et PHPUnit<br>S6 Équipes coordonnées, démonstration au client, propositions d'outils<br>S7 Monitoring de la production | **Faiblesses**<br>W1 Images construites sur les postes (F1)<br>W2 Nommage des images non respecté (F2)<br>W3 Relais et retours par e-mail, avec retard (F3, F7)<br>W4 Tests manuels, partiels et refaits deux fois (F5)<br>W5 Résultats de Trivy non suivis, CVE en production (F4)<br>W6 Deployment manuel avec coupure (F6)<br>W7 Aucune preuve de SAST, SCA, signature ni gestion des secrets<br>W8 Versions non inventoriées<br>W9 Savoirs portés par peu de personnes<br>W10 Aucune sauvegarde décrite, un seul serveur de production |
+| **Externe** | **Opportunités**<br>O1 Socle existant (Docker, Ansible, registry)<br>O2 Outils CI/CD et de sécurité gratuits ou open source<br>O3 Pratiques DevSecOps et indicateurs DORA<br>O4 Notifications et tickets automatiques<br>O5 Équipes demandeuses d'automatisation | **Menaces**<br>T1 Faille exploitée en production<br>T2 Fin de support d'une brique non inventoriée<br>T3 Attaque par la chaîne d'approvisionnement<br>T4 Deployment d'une mauvaise version<br>T5 Départ d'une personne clé<br>T6 Perte de réactivité face à la concurrence<br>T7 Perte du serveur de production |
 
 *Figure 2 – Matrice SWOT de la chaîne de livraison de StarMap.*
 
 ### 4.1 Forces
 
 - **S1** : l'application est livrée en images Docker, stockées dans un
-  registre interne partagé (p. 2).
+  registry interne partagé (p. 2).
 - **S2** : chaque version est testée sur un environnement
   « iso-production » (questionnaire Ops, p. 7).
-- **S3** : chaque image est analysée avec Trivy avant son déploiement
+- **S3** : chaque image est analysée avec Trivy avant son deployment
   (p. 3).
 - **S4** : l'infrastructure est décrite avec Ansible, et les Ops
   maîtrisent TestInfra et BashUnit (questionnaire Ops, p. 6).
@@ -321,17 +321,17 @@ Les faiblesses sont détaillées et classées dans la section 5.
 - **W1** : images construites sur les postes, sans CI
   (p. 3).
 - **W2** : nommage des images « pas toujours respecté », ce qui « peut
-  provoquer » des erreurs de déploiement (Ops p. 6-7).
+  provoquer » des erreurs de deployment (Ops p. 6-7).
 - **W3** : travail et retours par e-mail, « souvent avec retard » (p. 3) ;
   communication Dev/Ops jugée « perfectible » (p. 2).
 - **W4** : tests « partiels » (p. 2), lancés à la main et refaits deux
   fois (Dev p. 5, Ops p. 7).
 - **W5** : résultats de Trivy non suivis (p. 3) ; CVE signalées dans
   l'image en production (Dev p. 5, Ops p. 7).
-- **W6** : mise en production manuelle, avec coupure d'accès (Ops p. 7).
+- **W6** : deployment manuel, avec coupure d'accès (Ops p. 7).
 - **W7** : aucune preuve de SAST, de SCA, de signature des images ni de
   gestion des secrets ; les Dev envoient eux-mêmes leurs images dans le
-  registre (schéma p. 8).
+  registry (schéma p. 8).
 - **W8** : versions non inventoriées (« PHP 8 », « Debian (stable) »,
   PostgreSQL et Symfony sans numéro), fins de support invérifiables.
 - **W9** : deux Ops ; l'automatisation côté Dev est confiée au stagiaire
@@ -341,7 +341,7 @@ Les faiblesses sont détaillées et classées dans la section 5.
 
 ### 4.3 Opportunités
 
-- **O1** : le socle existe (Docker, Ansible, registre) : automatiser
+- **O1** : le socle existe (Docker, Ansible, registry) : automatiser
   sans le remplacer.
 - **O2** : de nombreux outils de CI/CD, de test et de sécurité sont
   gratuits ou open source, adaptés à une petite équipe (annexe A).
@@ -370,7 +370,7 @@ Les faiblesses sont détaillées et classées dans la section 5.
 - **T7** : la perte du serveur de production arrêterait le service ;
   sans sauvegarde testée, des données pourraient être perdues.
 
-**En résumé**, StarSail dispose d'un socle solide (conteneurs, Ansible,
+**En résumé**, StarSail dispose d'un socle solide (containers, Ansible,
 préproduction identique à la production), mais les étapes qui relient
 le code à la production restent manuelles et peu tracées, et la reprise
 après une panne n'est pas décrite.
@@ -386,11 +386,11 @@ directe.
 | Faiblesse | Qualité | Sécurité | Délais | Niveau |
 |---|---|---|---|---|
 | W1 Images construites sur les postes | ✓ | ✓ | | élevé |
-| W2 Tag non respecté, risque d'erreurs de déploiement | ✓ | | ✓ | élevé |
+| W2 Tag non respecté, risque d'erreurs de deployment | ✓ | | ✓ | élevé |
 | W3 Relais et retours par e-mail, en retard | | | ✓ | moyen |
 | W4 Tests manuels, partiels et refaits deux fois | ✓ | | ✓ | moyen |
 | W5 Résultats de Trivy non suivis, CVE en production | | ✓ | | élevé |
-| W6 Mise en production manuelle avec coupure | ✓ | | ✓ | moyen |
+| W6 Deployment manuel avec coupure | ✓ | | ✓ | moyen |
 | W7 Aucune preuve de SAST, SCA, signature ni gestion des secrets | | ✓ | | élevé |
 | W8 Versions non inventoriées | | ✓ | | moyen |
 | W9 Savoirs portés par peu de personnes | | | ✓ | moyen |
@@ -409,7 +409,7 @@ qu'aucun élément fourni ne permet de vérifier.
 | Tag non maîtrisé | constaté (questionnaire Ops, p. 6-7) | élevé |
 | Absence d'analyse du code (SAST) et des dépendances (SCA) | non prouvé | élevé |
 | Gestion des secrets | non prouvé | élevé |
-| Droits sur le registre : les développeurs y envoient eux-mêmes leurs images | indice (schéma p. 8) | moyen |
+| Droits sur le registry : les développeurs y envoient eux-mêmes leurs images | indice (schéma p. 8) | moyen |
 | Perte de données ou arrêt prolongé du service | constaté pour le serveur unique (p. 2) ; non prouvé pour la sauvegarde | élevé |
 
 Ces constats sont regroupés en quatre problématiques, P1 à P4,
@@ -431,18 +431,18 @@ support sans que l'équipe le sache (T2), et la chaîne ne contrôle pas
 l'origine de ce qu'elle déploie (T3).
 
 **Besoin.** Détecter les failles du code, des dépendances et des images
-avant la mise en production, empêcher une faille critique connue
+avant le deployment, empêcher une faille critique connue
 d'atteindre la production, suivre chaque faille jusqu'à sa correction et
 connaître les versions utilisées.
 
 ### 5.2 Problématique 2 – La construction et l'identification des images ne sont pas maîtrisées
 
 **Constat.** Les images Docker sont construites sur les postes des
-développeurs (p. 3), puis envoyées au registre avec une procédure écrite
+développeurs (p. 3), puis envoyées au registry avec une procédure écrite
 (questionnaire Dev, p. 5). Le tag de l'image est transmis aux Ops par
 e-mail (p. 3). Selon les Ops, le schéma de nommage « n'est pas toujours
 respecté », ce qui « peut provoquer des incompréhensions et donc des
-erreurs au moment du déploiement » (questionnaire Ops, p. 6-7).
+erreurs au moment du deployment » (questionnaire Ops, p. 6-7).
 
 **Impact.** Qualité et délais : un tag erroné peut faire déployer une
 mauvaise version, qu'il faut ensuite identifier et retirer (T4).
@@ -454,25 +454,25 @@ la production.
 partir du code partagé, et les identifier sans ambiguïté, de la
 construction jusqu'à la production.
 
-### 5.3 Problématique 3 – Les tests et les mises en production sont manuels
+### 5.3 Problématique 3 – Les tests et les deployments sont manuels
 
 **Constat.** StarSail qualifie elle-même ses tests de « partiels » (p. 2).
 Ils sont lancés à la main (p. 2) et menés deux fois : par le client et
 les Dev sur l'environnement de démonstration, puis par les Ops en
 préproduction (questionnaires Dev p. 5 et Ops p. 7). Le niveau déclaré en
-Jest est « moyen » (p. 4). La mise en production est manuelle, sa date
+Jest est « moyen » (p. 4). Le deployment est manuel, sa date
 est fixée avec le client, et l'accès à l'application est coupé pendant
 l'opération (questionnaire Ops, p. 7). Les deux équipes échangent sur des
-bugs apparus au déploiement et sur la dernière version déployée
+bugs apparus au deployment et sur la dernière version déployée
 (questionnaires Dev p. 5 et Ops p. 7).
 
-**Impact.** Qualité : des bugs passent jusqu'au déploiement et à la
+**Impact.** Qualité : des bugs passent jusqu'au deployment et à la
 production. Délais : les tests doublés et la planification de chaque
-mise en production allongent la livraison. Disponibilité : chaque mise en
-production interrompt le service.
+deployment allongent la livraison. Disponibilité : chaque
+deployment interrompt le service.
 
 **Besoin.** Des tests rejoués automatiquement à chaque modification et
-une mise en production reproductible, sans interruption de service.
+un deployment reproductible, sans interruption de service.
 
 ### 5.4 Problématique 4 – Les retours passent par e-mail et les savoirs reposent sur peu de personnes
 
@@ -512,7 +512,7 @@ Les constats suivants sont secondaires :
   (p. 4 et p. 6).
 - Le pôle Qualité et Amélioration continue n'apparaît dans aucun des
   cycles décrits (p. 2, p. 5, p. 7, p. 9).
-- L'outil de supervision de la production n'est pas nommé (schéma p. 8).
+- L'outil de monitoring de la production n'est pas nommé (schéma p. 8).
 
 ## 6. Recommandations stratégiques
 
@@ -530,7 +530,7 @@ faiblesses (W) et des menaces (T).
 |---|---|---|---|---|
 | 1 | **A1** Intégrer la sécurité dans la chaîne | P1 : W5, W7, W8 ; T1, T2, T3 | S3, O2, O3 | Failles détectées avant la production, suivies jusqu'à correction |
 | 2 | **A2** Automatiser la construction et l'identification des images | P2 : W1, W2 ; T4 | S1, O1 | Plus d'image construite sur un poste ni de mauvaise version déployée |
-| 3 | **A3** Automatiser les tests et la mise en production | P3 : W4, W6 ; T6 | S2, S4, S5, O5 | Tests rejoués à chaque modification, mise en production sans coupure |
+| 3 | **A3** Automatiser les tests et le deployment | P3 : W4, W6 ; T6 | S2, S4, S5, O5 | Tests rejoués à chaque modification, deployment sans coupure |
 | 4 | **A4** Remplacer les e-mails par des alertes et des tickets | P4 : W3 | S7, O4 | Alertes et retours tracés, reçus par la bonne personne |
 | 5 | **A5** Garantir la reprise d'activité et partager les savoirs | P4 : W9 ; T5 ; W10, T7 | S2, S4 | Données restaurables dans un délai connu, savoirs écrits |
 
@@ -565,10 +565,10 @@ avec un compte nominatif sur chaque service.
 - **Nommage automatique** : version et identifiant du commit ; plus
   aucun tag saisi à la main.
 - **Hadolint** vérifie les Dockerfile ; **Cosign** signe chaque image, et
-  la signature est vérifiée avant le déploiement.
-- Seule la chaîne écrit dans le registre.
+  la signature est vérifiée avant le deployment.
+- Seule la chaîne écrit dans le registry.
 
-**A3 – Automatiser les tests et la mise en production**
+**A3 – Automatiser les tests et le deployment**
 
 | Famille de tests | Solution | Moment |
 |---|---|---|
@@ -576,13 +576,13 @@ avec un compte nominatif sur chaque service.
 | Infrastructure | Molecule et TestInfra, sur tous les rôles Ansible | Chaque modification de l'infrastructure |
 | Bout en bout, sécurité en fonctionnement | Cypress, ZAP | Préproduction |
 | Charge | k6, depuis une autre machine que celle testée | Avant une version importante |
-| Après déploiement | Smoke test par Ansible, Uptime Kuma | Chaque mise en production |
+| Après deployment | Smoke test par Ansible, Uptime Kuma | Chaque deployment |
 | Restauration | pgBackRest, sur un volume représentatif | Régulièrement (A5) |
 
 La chaîne met en production avec Ansible, sans coupure : la nouvelle
 version démarre à côté de l'ancienne, le trafic ne bascule qu'après le
 smoke test, sinon la version précédente est redéployée. Seule la
-branche principale, relue et approuvée, est déployable ; la date reste
+branch principale, relue et approuvée, est déployable ; la date reste
 fixée avec le client. Les évolutions du schéma de la base doivent rester
 compatibles avec la version précédente, pour qu'un rollback
 n'oblige pas à restaurer la base (non décrit dans les documents : à
@@ -616,7 +616,7 @@ les rôles Ansible viennent de retours d'expérience (section 2.1).
   la CNIL, mesurent la durée réelle. Hypothèse à vérifier : la
   préproduction « iso-production » pourrait servir de secours (capacité
   non documentée).
-- **Base documentaire** dans le dépôt, relue comme le code : déploiement
+- **Base documentaire** dans le dépôt, relue comme le code : deployment
   et rollback, une procédure par alerte, PRA, décisions techniques,
   guide d'arrivée. Elle remplace la procédure envoyée par e-mail à chaque
   livraison (Dev p. 5, Ops p. 7). **Confluence** est une option pour la
@@ -630,8 +630,8 @@ CI/CD :
 
 | Risque OWASP Top 10 CI/CD | Constat chez StarSail | Réponse |
 |---|---|---|
-| CICD-SEC-1 · contrôle du flux | Contrôles manuels, non imposés (W4, W6) | Branche protégée et relue (A3) |
-| CICD-SEC-2 · identités et accès | Les Dev envoient leurs images (W7) | Seule la chaîne écrit dans le registre (A2) |
+| CICD-SEC-1 · contrôle du flux | Contrôles manuels, non imposés (W4, W6) | Branch protégée et relue (A3) |
+| CICD-SEC-2 · identités et accès | Les Dev envoient leurs images (W7) | Seule la chaîne écrit dans le registry (A2) |
 | CICD-SEC-3 · dépendances | Non contrôlées (W7), Trivy piégé (T3) | Dependabot, outils figés (A1) |
 | CICD-SEC-6 · secrets | Gestion non prouvée (W7) | Gitleaks, secrets chiffrés (A1) |
 | CICD-SEC-8 · services tiers | Nouveaux services (GitHub, Jira) | Comptes nominatifs, droits minimaux (A1) |
@@ -648,12 +648,12 @@ risque A03 de l'OWASP Top 10:2025 (T3) est traité par A1 et A2.
 (Docker, Ansible, Trivy, PHPUnit), avec des outils gratuits ou open
 source et une mise en place progressive. Seul abonnement : GitHub Team,
 environ 22 € (24 $) par mois pour six membres, nécessaire pour protéger
-une branche d'un dépôt privé ; à prévoir aussi une machine pour les
+une branch d'un dépôt privé ; à prévoir aussi une machine pour les
 outils auto-hébergés et un stockage distant des sauvegardes.
 
 **Impact attendu.** Chaque axe a un résultat mesurable : failles
 critiques en production (A1), part des images construites par la chaîne
-(A2), fréquence, délai et taux d'échec des mises en production (A3),
+(A2), fréquence, délai et taux d'échec des deployments (A3),
 délai de prise en charge d'une alerte (A4), durée réelle d'une reprise
 (A5) ; ceux de A3 font partie des cinq indicateurs DORA (O3). Faute de
 mesure dans les
@@ -703,20 +703,20 @@ verdicts, le budget et les familles de licences.
 | DevSecOps | Pratiques qui intègrent la sécurité à chaque étape de la chaîne DevOps. |
 | Digest | Identifiant calculé à partir du contenu d'une image : il change si un seul octet change, contrairement à un tag. |
 | DMIA, PDMA | Durée maximale d'interruption acceptable ; perte de données maximale admissible (guide du SGDSN). |
-| DORA | *DevOps Research and Assessment* : programme de recherche qui définit cinq indicateurs de la livraison logicielle (délai entre une modification et sa mise en production, fréquence des déploiements, taux d'échec, temps de rétablissement après un déploiement raté, part des déploiements imprévus dus à un incident). |
-| GitOps | Déploiement piloté par un dépôt Git qui décrit l'état voulu ; un outil aligne l'infrastructure sur ce dépôt. |
+| DORA | *DevOps Research and Assessment* : programme de recherche qui définit cinq indicateurs de la livraison logicielle (délai entre une modification et son deployment, fréquence des deployments, taux d'échec, temps de rétablissement après un deployment raté, part des deployments imprévus dus à un incident). |
+| GitOps | Deployment piloté par un dépôt Git qui décrit l'état voulu ; un outil aligne l'infrastructure sur ce dépôt. |
 | On-call | Permanence : une personne joignable en dehors des heures de travail pour traiter les alertes. |
 | OWASP | *Open Worldwide Application Security Project* : fondation qui publie des référentiels de sécurité, dont les « Top 10 ». |
 | PRA, PCA | Plan de reprise d'activité (redémarrer après un incident) ; plan de continuité d'activité (continuer pendant l'incident). |
 | Pull request | Proposition de modification du code, relue et approuvée avant d'être intégrée. |
-| Registre | Serveur qui stocke les images Docker. |
+| Registry | Serveur qui stocke les images Docker. |
 | RGPD | Règlement général sur la protection des données (règlement européen 2016/679). |
 | Rollback | Retour à la version précédente après un échec. |
 | Runner | Machine qui exécute les étapes de la chaîne CI/CD. |
 | SAST | *Static Application Security Testing* : analyse de sécurité du code source, sans l'exécuter. |
 | SBOM | *Software Bill of Materials* : inventaire des composants d'un logiciel. |
 | SCA | *Software Composition Analysis* : analyse des dépendances et de leurs failles connues. |
-| Smoke test | Test rapide, juste après un déploiement, qui vérifie que l'application répond. |
+| Smoke test | Test rapide, juste après un deployment, qui vérifie que l'application répond. |
 | SWOT, TOWS | Forces, faiblesses, opportunités, menaces ; la matrice TOWS croise ces cases pour en tirer des stratégies. |
 | Tag | Nom qui identifie la version d'une image Docker ; il peut être déplacé, contrairement au digest. |
 

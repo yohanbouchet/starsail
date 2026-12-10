@@ -3,9 +3,9 @@
 Livrable 2 du projet : [`tableau-de-veille.xlsx`](tableau-de-veille.xlsx),
 annexe A du rapport d'audit.
 
-- **46 outils** comparés, répartis en 10 catégories : CI/CD, déploiement
-  et IaC, GitOps, tests, qualité du code, sécurité, supervision et
-  alertes, sauvegarde, documentation, supervision du modèle d'IA.
+- **46 outils** comparés, répartis en 10 catégories : CI/CD, deployment
+  et IaC, GitOps, tests, qualité du code, sécurité, monitoring et
+  alertes, sauvegarde, documentation, monitoring du modèle d'IA.
 - **Critères** : besoin couvert (P1 à P4 et W10 du rapport), rôle pour
   StarSail, licence, coût, dernière version, maturité, communauté,
   score de sécurité OpenSSF Scorecard (indépendant), compatibilité avec

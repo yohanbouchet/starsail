@@ -9,7 +9,7 @@ Yohan Bouchet, Responsable DevOps · novembre 2026
 | Projet | StarMap, StarSail Inc. |
 | Version | 1.0 — pour validation |
 | Destinataire (validation) | Alyssa, Responsable Qualité et Amélioration Continue |
-| Relecture prévue | Lucas (architecture logicielle), Matthieu (sécurité et supervision), Nico (Ansible et déploiement) |
+| Relecture prévue | Lucas (architecture logicielle), Matthieu (sécurité et monitoring), Nico (Ansible et deployment) |
 | Documents de référence | Rapport d'audit et diagnostic, version 1.0 ; tableau de veille technologique |
 | Diffusion | Interne StarSail |
 
@@ -40,13 +40,13 @@ hypothèses H1 à H7 (annexe E), puis lancer la phase 0.
 Le pipeline modernisé remplace les passages de relais par e-mail par une
 chaîne unique : chaque modification suit le même chemin, du poste du
 développeur à la production, et chaque étape laisse une trace. Les
-personnes gardent les décisions (relecture du code, recette du client,
-date de mise en production) ; la chaîne exécute le reste.
+personnes gardent les décisions (relecture du code, UAT (User Acceptance Testing) du client,
+date de deployment) ; la chaîne exécute le reste.
 
 Six principes guident les choix :
 
 1. **Automatiser ce qui se répète** : construction, tests, analyses et
-   déploiements ; plus aucun tag ni procédure transmis par e-mail.
+   deployments ; plus aucun tag ni procédure transmis par e-mail.
 2. **Construire une fois, déployer partout** : une seule image par
    version, construite par la chaîne, signée, puis promue sans
    changement de la préproduction à la production ; configuration et
@@ -68,7 +68,7 @@ Six principes guident les choix :
 
 **Priorisation des axes.** Les cinq axes du rapport d'audit sont
 repris. Les équipes Dev et Ops citent les trois mêmes problèmes (audit,
-section 3.3) : bugs de déploiement, erreurs après la mise en production
+section 3.3) : bugs de deployment, erreurs après le deployment
 et CVE en production ; A1, A3 et A4 y répondent. L'urgence reprend le
 niveau des constats (audit, section 5), l'effort celui des outils
 retenus (tableau de veille, colonne « Effort d'adoption »).
@@ -77,8 +77,8 @@ retenus (tableau de veille, colonne « Effort d'adoption »).
 |---|---|---|---|---|---|
 | 1 | **A1** Intégrer la sécurité dans la chaîne | élevée (W5, W7) | faible à moyen : un serveur pour Dependency-Track | failles critiques en production | 2 |
 | 2 | **A2** Automatiser la construction des images | élevée (W1, W2) | moyen : dépôts sur GitHub, runner, Cosign | part des images construites par la chaîne | 1 |
-| 3 | **A3** Automatiser les tests et la mise en production | moyenne (W4, W6) | élevé : tests de bout en bout, déploiement sans coupure | fréquence, délai et taux d'échec des mises en production | 4 |
-| 4 | **A4** Remplacer les e-mails par des alertes et des tickets | moyenne (W3) | moyen : machine de supervision | délai de prise en charge d'une alerte | 3 |
+| 3 | **A3** Automatiser les tests et le deployment | moyenne (W4, W6) | élevé : tests de bout en bout, deployment sans coupure | fréquence, délai et taux d'échec des deployments | 4 |
+| 4 | **A4** Remplacer les e-mails par des alertes et des tickets | moyenne (W3) | moyen : machine de monitoring | délai de prise en charge d'une alerte | 3 |
 | 5 | **A5** Garantir la reprise et partager les savoirs | élevée (W10), moyenne (W9) | faible (vérifier les sauvegardes) à moyen (PRA complet) | durée réelle d'une restauration | 0 et 5 |
 
 L'ordre des phases croise l'urgence, l'effort (matrice impact/effort en
@@ -86,8 +86,8 @@ annexe F) et les dépendances. A2
 ouvre la marche, car les contrôles de A1 et les tests de A3 s'exécutent
 dans la chaîne qu'il crée. La vérification des sauvegardes (A5)
 commence dès la phase 0 : elle ne dépend de rien et W10 est de niveau
-élevé. A4 passe avant la mise en production automatique (A3), pour
-qu'un déploiement raté soit détecté et signalé aussitôt.
+élevé. A4 passe avant le deployment automatique (A3), pour
+qu'un deployment raté soit détecté et signalé aussitôt.
 
 ### 1.2 Diagramme TO-BE du pipeline modernisé
 
@@ -116,19 +116,19 @@ flowchart TB
     T["Tests<br/><i>PHPUnit, Jest, PHPStan, ESLint, ShellCheck, Molecule, migrations</i>"]
     S["Sécurité · F4<br/><i>Semgrep, Gitleaks, Trivy, zizmor</i>"]
     V1(["Relecture et approbation, fusion"])
-    R["Signature, registre · F2<br/><i>Cosign, SBOM vers Dependency-Track</i>"]
+    R["Signature, registry · F2<br/><i>Cosign, SBOM vers Dependency-Track</i>"]
     B --> T --> S --> V1 --> R
   end
   subgraph STG["Préproduction (staging)"]
     direction LR
-    P1["Déploiement · F3<br/><i>Ansible, signature vérifiée sur le digest</i>"]
+    P1["Deployment · F3<br/><i>Ansible, signature vérifiée sur le digest</i>"]
     P2["Tests de bout en bout, sécurité, charge · F5<br/><i>Cypress, ZAP, k6</i>"]
-    V2(["Recette du client, date, tag de version"])
+    V2(["UAT du client, date, tag de version"])
     P1 --> P2 --> V2
   end
   subgraph PROD["Production"]
     direction LR
-    M1["Déploiement sans coupure · F6<br/><i>Ansible, smoke test, rollback automatique</i>"]
+    M1["Deployment sans coupure · F6<br/><i>Ansible, smoke test, rollback automatique</i>"]
     M2["Monitoring et alertes<br/><i>VictoriaMetrics, Grafana, GlitchTip, Uptime Kuma</i>"]
     M3["Sauvegarde chiffrée hors site, restauration testée<br/><i>pgBackRest</i>"]
     M1 --> M2 ~~~ M3
@@ -160,12 +160,12 @@ environnement suivant ; pointillés, rollback automatique ; F1 à F7,
 friction de l'AS-IS supprimée.
 
 Seules deux validations restent humaines : la relecture de la pull
-request, puis la recette du client avant le tag de version. Sur des
+request, puis l'UAT du client avant le tag de version. Sur des
 dépôts privés, l'offre GitHub Team les impose : pas de fusion sans
 approbation ni contrôles réussis, production limitée aux tags de
 version, tags réservés aux Ops.
 
-Hypothèse H1 (annexe E) : la recette finale du client se fait en
+Hypothèse H1 (annexe E) : l'UAT finale du client se fait en
 préproduction, sur l'image qui ira en production ; la démonstration en
 cours de développement reste possible (environnement non décrit, Dev
 p. 5).
@@ -177,15 +177,15 @@ p. 5).
 | **Build** (pull request, fusion dans `main`) | Image construite avec des dépendances figées (verrouillage Composer et NPM), nommée avec la version et le commit ; Dockerfile vérifié par Hadolint | Construction en échec ; Dockerfile non conforme | A2 · F1, W2 |
 | **Tests** (pull request) | PHPUnit et Jest avec couverture ; PHPStan, ESLint et types TypeScript, ShellCheck, actionlint ; migrations Doctrine rejouées (H2) ; Molecule sur chaque rôle Ansible modifié | Un test échoue ; la couverture baisse | A3 · W4 |
 | **Sécurité** (pull request ; chaque nuit pour la production) | Semgrep (code), Gitleaks (secrets), Trivy (image), zizmor (workflows) ; inventaire des composants (SBOM) suivi par Dependency-Track ; Dependabot propose les mises à jour | Faille critique ayant un correctif ; secret ; workflow dangereux | A1 · F4, W5, W7 |
-| **Signature et registre** (fusion dans `main`) | Cosign signe le digest de l'image avec la clé de StarSail ; seule la chaîne écrit dans le registre | — | A2 · F2, W1 |
-| **Déploiement** (préproduction : chaque fusion ; production : tag créé par un Ops) | Ansible, depuis le runner : vérifie la signature, démarre la nouvelle version à côté de l'ancienne (H3), lance le smoke test, puis bascule ou revient à la version précédente ; en préproduction, Cypress, ZAP et, avant une version importante, k6 depuis une autre machine | Signature invalide ; smoke test, de bout en bout ou ZAP en échec | A3 · F3, F5, F6 |
+| **Signature et registry** (fusion dans `main`) | Cosign signe le digest de l'image avec la clé de StarSail ; seule la chaîne écrit dans le registry | — | A2 · F2, W1 |
+| **Deployment** (préproduction : chaque fusion ; production : tag créé par un Ops) | Ansible, depuis le runner : vérifie la signature, démarre la nouvelle version à côté de l'ancienne (H3), lance le smoke test, puis bascule ou revient à la version précédente ; en préproduction, Cypress, ZAP et, avant une version importante, k6 depuis une autre machine | Signature invalide ; smoke test, de bout en bout ou ZAP en échec | A3 · F3, F5, F6 |
 | **Monitoring** (en continu) | VictoriaMetrics et Grafana (5xx, ressources, versions), GlitchTip (erreurs), Uptime Kuma (vue de l'extérieur) ; chaque alerte part en notification ntfy et en ticket Jira, avec sa procédure | — (seuils en section 4) | A4 · F7, W3 |
 | **Sauvegarde** (chaque nuit) | pgBackRest : sauvegarde chiffrée, copie hors site ; restauration testée en préproduction sur un volume représentatif | — | A5 · W10 |
 
 **Sécurité intégrée à la chaîne** : secrets hors du code et de l'image
 (secrets d'environnement, Ansible Vault), analyses SAST et SCA
 bloquantes, images signées puis vérifiées sur leur digest, droits
-minimaux (token en lecture seule, registre écrit par la chaîne seule) ;
+minimaux (token en lecture seule, registry écrit par la chaîne seule) ;
 détail en 2.3.
 
 ## 2. Choix technologiques détaillés et justifiés
@@ -199,14 +199,14 @@ versions, licences, sources et retours d'expérience.
 ### 2.1 CI/CD
 
 Les trois sont compatibles avec la stack (indépendants du langage,
-runner sur Debian, déploiement par Ansible).
+runner sur Debian, deployment par Ansible).
 
 | Critère | **GitHub Actions** (retenu) | GitLab CE auto-hébergé (écarté) | Jenkins (écarté) |
 |---|---|---|---|
 | Adoption | YAML ; service géré, aucun serveur de CI | YAML, mais une forge à installer et maintenir | Serveur et extensions à maintenir |
 | Coût | Team : environ 22 € (24 $) par mois pour six personnes ; runners auto-hébergés gratuits | Gratuit ; analyse des dépendances payante | Gratuit ; serveur à héberger |
 | Maturité, communauté | Runner MIT (v2.338.2), Dependabot intégré | Mûr, édition communautaire MIT | Très mûr (v2.591), très répandu |
-| Limite pour StarSail | Pas open source ; approbation de déploiement réservée à Enterprise, remplacée par des tags réservés aux Ops | Un serveur de plus pour deux Ops | Maintenance trop lourde pour deux Ops |
+| Limite pour StarSail | Pas open source ; approbation de deployment réservée à Enterprise, remplacée par des tags réservés aux Ops | Un serveur de plus pour deux Ops | Maintenance trop lourde pour deux Ops |
 
 L'open source est privilégié partout ailleurs ; ici, le service géré
 l'emporte, l'équipe Ops ne comptant que deux personnes. Le runner,
@@ -233,7 +233,7 @@ Cypress.
   automatique et bloquant, sa version figée par son digest depuis sa
   compromission de mars 2026 (T3). Dependabot propose les mises à jour ;
   Dependency-Track (Apache-2.0) suit les failles découvertes après la
-  mise en production. Écartés : Grype (doublon de Trivy), Renovate
+  deployment. Écartés : Grype (doublon de Trivy), Renovate
   (inutile avec Dependabot).
 - **Secrets** : Gitleaks (MIT) les bloque dans le code ; ils sont rangés
   dans les secrets d'environnement de GitHub (ceux de la production
@@ -241,13 +241,13 @@ Cypress.
   Évolution : OpenBao, coffre-fort trop lourd pour deux serveurs.
 - **Signature des images** : Cosign (Apache-2.0), avec une paire de clés
   de StarSail ; le mode « sans clé » écrirait le nom du dépôt privé, du
-  workflow et du commit dans un journal public (Rekor).
+  workflow et du commit dans un log public (Rekor).
 - **Droits de la chaîne** : token de chaque workflow en lecture seule
   par défaut ; runner réservé aux dépôts de StarSail ; zizmor (MIT)
   détecte droits excessifs, actions non figées et déclencheurs dangereux
   (CICD-SEC-4, 5 et 7).
 - **Application en fonctionnement (DAST)** : ZAP (Apache-2.0), à chaque
-  déploiement en préproduction.
+  deployment en préproduction.
 
 ### 2.4 Qualité du code
 
@@ -257,7 +257,7 @@ typescript-eslint (MIT, mûr, créé en 2013) et le contrôle des types
 TypeScript pour le front, **ShellCheck** (Bash), **Hadolint**
 (Dockerfile), **actionlint** (workflows). **Option** : oxlint, plus
 rapide, déjà utilisé dans un projet antérieur, mais récent (2023).
-**Évolution** : SonarQube (édition gratuite limitée à la branche
+**Évolution** : SonarQube (édition gratuite limitée à la branch
 principale, serveur de plus ; offre en ligne payante au-delà de cinq
 membres, code envoyé chez un tiers).
 
@@ -282,10 +282,10 @@ joignable si la production tombe et reçoit les métriques envoyées par
 les serveurs (vmagent), sans port entrant ; accès en HTTPS, comptes
 nominatifs.
 
-### 2.6 IaC, déploiement et sauvegarde
+### 2.6 IaC, deployment et sauvegarde
 
 **Ansible** (GPL-3.0), maîtrisé par les Ops, reste l'outil de
-déploiement et de configuration ; lancé par la chaîne, il vérifie
+deployment et de configuration ; lancé par la chaîne, il vérifie
 lui-même le résultat (smoke test) et les écarts de configuration
 (mode `--check --diff`). **pgBackRest** (MIT) sauvegarde PostgreSQL :
 sauvegardes complètes et incrémentales, chiffrées, dans plusieurs
@@ -303,8 +303,8 @@ GitOps complet.
 | Tests | Open source (MIT, BSD, AGPL-3.0 pour k6) | 0 € | PHPUnit et Jest acquis ; Cypress et Molecule à acquérir | Élevé : tests de bout en bout à écrire |
 | Sécurité | Open source (Apache-2.0, MIT, LGPL-2.1) | 0 € | Trivy acquis ; les autres à acquérir | Faible à moyen |
 | Qualité du code | Open source (MIT, GPL-3.0) | 0 € | Lecture des rapports : faible | Faible |
-| Monitoring et alertes | Open source ; Jira et PagerDuty propriétaires | 0 € (Jira gratuit jusqu'à 10 utilisateurs) | Supervision déjà pratiquée par les Ops ; outils nouveaux | Moyen |
-| Machine de supervision | — | 23,49 € (19,96 € avec un engagement de 12 mois) | Administration Debian : acquise | Moyen : installation, accès protégés |
+| Monitoring et alertes | Open source ; Jira et PagerDuty propriétaires | 0 € (Jira gratuit jusqu'à 10 utilisateurs) | Monitoring déjà pratiqué par les Ops ; outils nouveaux | Moyen |
+| Machine de monitoring | — | 23,49 € (19,96 € avec un engagement de 12 mois) | Administration Debian : acquise | Moyen : installation, accès protégés |
 | IaC et sauvegarde | Open source (GPL-3.0, MIT) | 0,007 € par Gio stocké (0,70 € pour 100 Gio) ; sortie gratuite | Ansible acquis ; pgBackRest à acquérir | Moyen |
 | **Total** | | **≈ 45 € par mois**, plus le stockage des sauvegardes | | |
 
@@ -313,7 +313,7 @@ volume des sauvegardes à mesurer en phase 0 ; temps des équipes en 5.3.
 
 ## 3. Plan de migration
 
-### 3.1 Phases de déploiement
+### 3.1 Phases de deployment
 
 Six phases successives, chacune close par une revue qui décide du
 passage à la suivante (critères en 4.2). Charges estimées à trois
@@ -324,10 +324,10 @@ pour un jour-personne par jour ouvré, soit deux personnes à mi-temps
 | Phase | Objectif | Charge (durée) | Livrables | Pilotes |
 |---|---|---|---|---|
 | 0 Préparation | Mesurer les valeurs de départ, restaurer une sauvegarde, valider H1 à H7, placer les dépôts sur GitHub, installer le runner | 8,8 j-p (≈ 2 sem.) | Valeurs de départ, compte rendu de restauration, dépôts protégés | Responsable DevOps, Nico |
-| 1 Construction (A2) | Images construites, nommées et poussées par la chaîne seule ; tests existants rejoués | 8,6 j-p (≈ 2 sem.) | Workflows de construction, registre fermé aux postes | Lucas, Jules (encadré) |
+| 1 Construction (A2) | Images construites, nommées et poussées par la chaîne seule ; tests existants rejoués | 8,6 j-p (≈ 2 sem.) | Workflows de construction, registry fermé aux postes | Lucas, Jules (encadré) |
 | 2 Sécurité (A1) | Analyses bloquantes, signature, inventaire des composants | 10,9 j-p (≈ 2 sem.) | Contrôles de sécurité, Dependency-Track en service | Matthieu |
-| 3 Alertes (A4) | Supervision hors production, alertes en notification et en ticket, une procédure par alerte | 11,5 j-p (≈ 2,5 sem.) | Dashboards, règles d'alerte, procédures | Matthieu, Nico |
-| 4 Mise en production (A3) | Tests de bout en bout, déploiement automatique sans coupure, rollback automatique | 25,8 j-p (≈ 5 sem.) | Préproduction automatique, première mise en production par tag | Romain, Nico, Lucas |
+| 3 Alertes (A4) | Monitoring hors production, alertes en notification et en ticket, une procédure par alerte | 11,5 j-p (≈ 2,5 sem.) | Dashboards, règles d'alerte, procédures | Matthieu, Nico |
+| 4 Deployment (A3) | Tests de bout en bout, deployment automatique sans coupure, rollback automatique | 25,8 j-p (≈ 5 sem.) | Préproduction automatique, premier deployment par tag | Romain, Nico, Lucas |
 | 5 Reprise et savoirs (A5) | PRA complet (DMIA et PDMA fixées par la direction), exercice de reprise, base documentaire | 10,5 j-p (≈ 2 sem.) | PRA testé, documentation relue | Nico, Alyssa |
 
 Total : environ 76 jours-personne, soit environ 16 semaines (de 8 à
@@ -337,7 +337,7 @@ phase 0 avec les équipes, puis à comparer au temps passé en phase 1.
 ### 3.2 Prérequis techniques et organisationnels
 
 - **Techniques** : GitHub Team et règles des branches et des tags ;
-  runner interne hors production (H6) ; machine de supervision et
+  runner interne hors production (H6) ; machine de monitoring et
   stockage objet ; comptes nominatifs ; secrets inventoriés ; clés de
   signature sauvegardées hors ligne.
 - **Organisationnels** : budget validé ; temps réservé (H7) ;
@@ -345,7 +345,7 @@ phase 0 avec les équipes, puis à comparer au temps passé en phase 1.
   phase 5.
 - **Migration des données** : historique Git transféré après Gitleaks ;
   procédures des e-mails reprises dans la base documentaire ; règles de
-  supervision recréées. La base reste sur son serveur, mais une
+  monitoring recréées. La base reste sur son serveur, mais une
   sauvegarde restaurée et vérifiée précède chaque phase.
 
 ### 3.3 Identification des risques et mitigation
@@ -365,17 +365,17 @@ phase 0 avec les équipes, puis à comparer au temps passé en phase 1.
 - **Chaque phase est réversible** : les nouveaux outils s'ajoutent à
   côté de l'existant et chaque changement est un commit annulable ; la
   revue de fin de phase sert de point de contrôle.
-- **Déploiement** : rollback automatique vers l'image précédente si le
+- **Deployment** : rollback automatique vers l'image précédente si le
   smoke test échoue ; sinon, on redéploie la version précédente, toujours
-  au registre avec le même digest.
+  au registry avec le même digest.
 - **Données** : les migrations suivent la règle « étendre puis
   réduire » : la version précédente du code fonctionne sur le nouveau
   schéma, donc revenir au code précédent n'oblige pas à restaurer la
   base. Si des données sont abîmées, pgBackRest restaure la base à
   l'instant précédant la migration, grâce à l'archivage continu du
-  journal des transactions ; la perte reste bornée par la PDMA, et la
+  WAL (Write-Ahead Log) ; la perte reste bornée par la PDMA, et la
   décision revient au responsable de la production. Une sauvegarde
-  vérifiée précède toute mise en production avec migration.
+  vérifiée précède tout deployment avec migration.
 
 ## 4. Critères d'évaluation et métriques de succès
 
@@ -388,14 +388,14 @@ plutôt que d'en faire des objectifs.
 
 | Id | Indicateur (axe) | Valeur actuelle (source) | Cible | Mesure |
 |---|---|---|---|---|
-| K1 | Images construites par la chaîne (A2) | 0 % : pas de CI (p. 3) | 100 % dès la phase 1 | Registre, à chaque version |
+| K1 | Images construites par la chaîne (A2) | 0 % : pas de CI (p. 3) | 100 % dès la phase 1 | Registry, à chaque version |
 | K2 | Durée de la chaîne sur une pull request (A2) | non mesurée (pas de chaîne) | < 10 min | GitHub Actions, chaque semaine |
 | K3 | Failles critiques avec correctif, en production (A1) | CVE en production (Dev p. 5, Ops p. 7) ; nombre non mesuré | aucune depuis plus de 7 jours (proposée) | Dependency-Track, chaque jour |
 | K4 | Couverture des tests (A3) | non mesurée ; tests « partiels » (p. 2) | mesurée dès la phase 1, jamais en baisse | Rapport de couverture, à chaque fusion |
-| K5 | Fréquence des mises en production (A3, DORA) | non mesurée | au moins doublée par rapport à la phase 0 | Tags GitHub, chaque mois |
-| K6 | Délai entre un commit et sa mise en production (A3, DORA) | non mesuré | divisé par deux par rapport à la phase 0 | Historique GitHub, chaque mois |
-| K7 | Taux d'échec des mises en production (A3, DORA) | non mesuré | au plus celui de la phase 0, puis en baisse | Rollbacks et correctifs urgents, chaque mois |
-| K8 | Coupure de service par mise en production (A3) | coupure à chaque mise en production (Ops p. 7) | 0 seconde | Uptime Kuma, à chaque version |
+| K5 | Fréquence des deployments (A3, DORA) | non mesurée | au moins doublée par rapport à la phase 0 | Tags GitHub, chaque mois |
+| K6 | Délai entre un commit et son deployment (A3, DORA) | non mesuré | divisé par deux par rapport à la phase 0 | Historique GitHub, chaque mois |
+| K7 | Taux d'échec des deployments (A3, DORA) | non mesuré | au plus celui de la phase 0, puis en baisse | Rollbacks et correctifs urgents, chaque mois |
+| K8 | Coupure de service par deployment (A3) | coupure à chaque deployment (Ops p. 7) | 0 seconde | Uptime Kuma, à chaque version |
 | K9 | Délai de prise en charge d'une alerte critique (A4) | retours par e-mail « souvent avec retard » (p. 3) | < 30 min en heures ouvrées (proposée) | Jira, chaque mois |
 | K10 | Durée réelle d'une restauration (A5) | inconnue : aucune sauvegarde décrite | au plus la DMIA fixée par la direction | Exercice de reprise, chaque trimestre |
 
@@ -404,10 +404,10 @@ plutôt que d'en faire des objectifs.
 | Phase | La phase est réussie quand… |
 |---|---|
 | 0 | les valeurs de départ sont relevées, une restauration a réussi et a été chronométrée, H1 à H7 sont tranchées |
-| 1 | K1 vaut 100 % pendant deux semaines, K2 est sous 10 minutes, le registre est fermé aux postes |
+| 1 | K1 vaut 100 % pendant deux semaines, K2 est sous 10 minutes, le registry est fermé aux postes |
 | 2 | toutes les images sont signées et vérifiées, les analyses bloquent, K3 est suivi chaque jour |
 | 3 | une alerte de test arrive en notification et en ticket avec sa procédure, même serveur de production arrêté |
-| 4 | trois mises en production ont eu lieu sans coupure, un rollback automatique a réussi en préproduction, tous les rôles Ansible sont testés |
+| 4 | trois deployments ont eu lieu sans coupure, un rollback automatique a réussi en préproduction, tous les rôles Ansible sont testés |
 | 5 | un exercice de reprise dure au plus la DMIA ; la documentation est relue par une personne qui ne l'a pas écrite |
 
 ### 4.3 Méthode de suivi et reporting
@@ -423,20 +423,20 @@ cycles de livraison, jamais sur une semaine.
 ### 5.1 Responsabilités des équipes
 
 R réalise, A approuve (une seule personne), C consulté, I informé ;
-Dev : Sylvain, Romain, Jules ; Matthieu porte aussi la supervision.
+Dev : Sylvain, Romain, Jules ; Matthieu porte aussi le monitoring.
 
 | Activité | Dev | Ops (Nico) | Sécurité (Matthieu) | Architecte (Lucas) | Resp. DevOps | Qualité (Alyssa) |
 |---|---|---|---|---|---|---|
 | Conception de la chaîne, règles des branches | C | C | C | A | R | I |
 | Construction et tests | R | I | C | A | C | I |
 | Sécurité, secrets, droits | C | C | R | I | A | I |
-| Déploiement, infrastructure, sauvegarde | I | R | C | C | A | I |
-| Supervision et alertes | I | C | R | I | A | I |
+| Deployment, infrastructure, sauvegarde | I | R | C | C | A | I |
+| Monitoring et alertes | I | C | R | I | A | I |
 | Indicateurs et revues de phase | C | C | C | C | R | A |
 
-### 5.2 Étapes clés de mise en production
+### 5.2 Étapes clés de deployment
 
-(1) **Préparer l'infrastructure** : GitHub, runner, supervision,
+(1) **Préparer l'infrastructure** : GitHub, runner, monitoring,
 stockage (phases 0 à 2) ; (2) **configurer les outils** : workflows,
 analyses, signature, alertes (1 à 3) ; (3) **tester la chaîne** en
 préproduction, rollback compris (4) ; (4) **déployer
@@ -482,7 +482,7 @@ annexe G ; la colonne « Sources » du tableau de veille complète la liste.
 
 Le pipeline proposé remplace une chaîne manuelle, relayée par e-mail,
 par une chaîne automatisée, tracée et sécurisée : chaque modification
-est construite, testée, analysée et signée, mise en production sans
+est construite, testée, analysée et signée, deployment sans
 coupure, et chaque alerte devient un ticket ; dix indicateurs en
 mesureront les bénéfices. **Prochaines étapes** : valider ce document
 et son budget, trancher H1 à H7, lancer la phase 0. **Facteurs clés de
@@ -519,19 +519,19 @@ flowchart TB
     T["Tests<br/><i>PHPUnit, Jest, PHPStan, ESLint, ShellCheck, Molecule, migrations</i>"]
     S["Sécurité · F4<br/><i>Semgrep, Gitleaks, Trivy, zizmor</i>"]
     V1(["Relecture et approbation, fusion"])
-    R["Signature, registre · F2<br/><i>Cosign, SBOM vers Dependency-Track</i>"]
+    R["Signature, registry · F2<br/><i>Cosign, SBOM vers Dependency-Track</i>"]
     B --> T --> S --> V1 --> R
   end
   subgraph STG["Préproduction (staging)"]
     direction LR
-    P1["Déploiement · F3<br/><i>Ansible, signature vérifiée sur le digest</i>"]
+    P1["Deployment · F3<br/><i>Ansible, signature vérifiée sur le digest</i>"]
     P2["Tests de bout en bout, sécurité, charge · F5<br/><i>Cypress, ZAP, k6</i>"]
-    V2(["Recette du client, date, tag de version"])
+    V2(["UAT du client, date, tag de version"])
     P1 --> P2 --> V2
   end
   subgraph PROD["Production"]
     direction LR
-    M1["Déploiement sans coupure · F6<br/><i>Ansible, smoke test, rollback automatique</i>"]
+    M1["Deployment sans coupure · F6<br/><i>Ansible, smoke test, rollback automatique</i>"]
     M2["Monitoring et alertes<br/><i>VictoriaMetrics, Grafana, GlitchTip, Uptime Kuma</i>"]
     M3["Sauvegarde chiffrée hors site, restauration testée<br/><i>pgBackRest</i>"]
     M1 --> M2 ~~~ M3
@@ -578,7 +578,7 @@ jobs:
   build-test-scan:
     name: Build, test and scan
     if: github.ref_type != 'tag'    # une version n'est jamais reconstruite
-    concurrency:                    # une seule exécution par branche
+    concurrency:                    # une seule exécution par branch
       group: build-${{ github.ref }}
       cancel-in-progress: true
     runs-on: [self-hosted, linux]   # runner interne (H6)
@@ -605,7 +605,7 @@ jobs:
       # Bloque si une faille critique ayant un correctif est trouvée
       - name: Scan image
         run: trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
-      # Après fusion seulement : seule la chaîne écrit dans le registre
+      # Après fusion seulement : seule la chaîne écrit dans le registry
       - name: Push and sign
         if: github.event_name == 'push'
         env:
@@ -619,7 +619,7 @@ jobs:
   deploy-production:
     name: Deploy to production
     if: github.ref_type == 'tag'    # tags réservés aux Ops (ruleset)
-    concurrency:                    # jamais deux déploiements à la fois
+    concurrency:                    # jamais deux deployments à la fois
       group: production
       cancel-in-progress: false
     runs-on: [self-hosted, linux]
@@ -647,7 +647,7 @@ zizmor 1.32.0, aucune alerte au niveau par défaut. Au niveau
 « auditeur », il signale le runner auto-hébergé (choix assumé, dépôt
 privé, H6) et la clé de signature utilisée hors d'un environnement
 dédié : à la mise en œuvre, ranger cette clé dans un environnement
-« registre » réservé à la branche `main`.
+« registry » réservé à la branch `main`.
 
 ### Annexe C – Glossaire
 
@@ -660,19 +660,21 @@ glossaire du rapport d'audit (annexe B).
 | Couverture des tests | Part du code exécutée par les tests automatisés. |
 | DAST | *Dynamic Application Security Testing* : test de sécurité de l'application en fonctionnement (ici, ZAP). |
 | Digest | Identifiant calculé à partir du contenu d'une image : il change si un seul octet change, contrairement à un tag. |
-| Environnement GitHub | Cible de déploiement (préproduction, production) avec ses propres secrets et ses règles d'accès. |
+| Environnement GitHub | Cible de deployment (préproduction, production) avec ses propres secrets et ses règles d'accès. |
 | « Étendre puis réduire » | Règle de migration de base : ajouter d'abord sans casser l'ancien code, ne retirer l'ancien schéma qu'à la version suivante. |
 | Jour-personne | Travail d'une personne pendant une journée. |
 | KPI | *Key Performance Indicator* : indicateur clé de performance. |
 | PERT | Estimation à trois points : (optimiste + 4 × probable + pessimiste) ÷ 6. |
 | Proxy inverse | Serveur placé devant l'application, qui reçoit le trafic et peut le basculer d'une version à l'autre. |
 | RACI | Matrice des responsabilités : réalise, approuve, consulté, informé. |
-| Restauration à un instant donné | Restauration d'une base telle qu'elle était à une date et une heure précises, grâce au journal des transactions. |
+| Restauration à un instant donné | Restauration d'une base telle qu'elle était à une date et une heure précises, grâce au WAL (Write-Ahead Log). |
 | Rollback | Retour à la version précédente après un échec. |
 | Ruleset | Règle GitHub qui protège des branches ou des tags (relecture, contrôles, création réservée). |
 | Signature d'image | Preuve cryptographique que l'image a été produite par la chaîne et n'a pas été modifiée (ici, Cosign). |
 | Test de bout en bout | Test qui reproduit le parcours d'un utilisateur dans l'application complète (ici, Cypress). |
 | Twelve-Factor App | Douze règles de conception d'une application facile à déployer (12factor.net). |
+| UAT | *User Acceptance Testing* : tests du client, qui vérifie que la version répond à sa demande avant le deployment. |
+| WAL | *Write-Ahead Log* : log où PostgreSQL écrit chaque modification avant de l'appliquer ; archivé, il permet la restauration à un instant donné. |
 | Workflow | Fichier qui décrit les tâches de la chaîne GitHub Actions et leurs déclencheurs. |
 
 ### Annexe D – Matrice de traçabilité
@@ -683,11 +685,11 @@ est suivi jusqu'à sa solution, sa mesure et sa phase.
 | Constat (audit) | Problématique | Axe | Étape (1.3) | Outils (section 2) | Indicateur | Phase |
 |---|---|---|---|---|---|---|
 | F1 · W1 Images construites sur les postes | P2 | A2 | Build | GitHub Actions, Hadolint | K1, K2 | 1 |
-| F2 · W7 Images envoyées au registre par les Dev | P1, P2 | A1, A2 | Signature et registre | Cosign, registre fermé aux postes | K1 | 1, 2 |
-| F3 · W2, W3 Tag et procédure transmis par e-mail | P2, P4 | A2, A3 | Build (nommage), Déploiement | Nommage automatique, Ansible | K5, K6 | 1, 4 |
+| F2 · W7 Images envoyées au registry par les Dev | P1, P2 | A1, A2 | Signature et registry | Cosign, registry fermé aux postes | K1 | 1, 2 |
+| F3 · W2, W3 Tag et procédure transmis par e-mail | P2, P4 | A2, A3 | Build (nommage), Deployment | Nommage automatique, Ansible | K5, K6 | 1, 4 |
 | F4 · W5 Trivy manuel, résultats non suivis | P1 | A1 | Sécurité | Trivy, Dependency-Track | K3 | 2 |
-| F5 · W4 Tests manuels, refaits deux fois | P3 | A3 | Tests, Déploiement | PHPUnit, Jest, Cypress, ZAP, k6, Molecule | K4 | 1, 4 |
-| F6 · W6 Mise en production avec coupure | P3 | A3 | Déploiement | Ansible, smoke test, Uptime Kuma | K7, K8 | 4 |
+| F5 · W4 Tests manuels, refaits deux fois | P3 | A3 | Tests, Deployment | PHPUnit, Jest, Cypress, ZAP, k6, Molecule | K4 | 1, 4 |
+| F6 · W6 Deployment avec coupure | P3 | A3 | Deployment | Ansible, smoke test, Uptime Kuma | K7, K8 | 4 |
 | F7 · W3 Retours par e-mail | P4 | A4 | Monitoring | VictoriaMetrics, Grafana, GlitchTip, ntfy, Jira | K9 | 3 |
 | W7 SAST, SCA et secrets non prouvés | P1 | A1 | Sécurité | Semgrep, Gitleaks, Dependabot, zizmor | K3 | 2 |
 | W8 Versions non inventoriées | P1 | A1 | Sécurité | SBOM, Dependency-Track, Dependabot | K3 | 0, 2 |
@@ -698,11 +700,11 @@ est suivi jusqu'à sa solution, sa mesure et sa phase.
 
 | Id | Hypothèse | Pourquoi un doute | Qui valide | Avant |
 |---|---|---|---|---|
-| H1 | La recette finale du client se fait en préproduction, sur l'image qui ira en production | Environnement de démonstration cité, mais absent du schéma d'infrastructure (questionnaire Dev, p. 5) | Lucas et Nico, avec le client | Phase 4 |
+| H1 | L'UAT finale du client se fait en préproduction, sur l'image qui ira en production | Environnement de démonstration cité, mais absent du schéma d'infrastructure (questionnaire Dev, p. 5) | Lucas et Nico, avec le client | Phase 4 |
 | H2 | Le schéma de la base évolue par les migrations Doctrine, méthode documentée par Symfony | Gestion du schéma non décrite | Lucas | Phase 1 |
 | H3 | Un proxy inverse placé devant l'application permet de basculer le trafic d'une version à l'autre | Aucun proxy inverse décrit (schéma d'infrastructure, p. 8) | Nico | Phase 4 |
 | H4 | Les dépôts peuvent être placés sur GitHub | Hébergement actuel du code non décrit ; seul « Git » est cité (p. 4) | Lucas et Alyssa | Phase 0 |
-| H5 | Une machine de supervision hors du réseau de StarSail, en France, est acceptable (journaux et erreurs de l'application y sont stockés) ; une seule machine suffit à la charge de StarSail (Dependency-Track conseille une base dédiée en production) | Aucune règle d'hébergement ni volume de données décrits | Matthieu et Alyssa | Phase 3 |
+| H5 | Une machine de monitoring hors du réseau de StarSail, en France, est acceptable (logs et erreurs de l'application y sont stockés) ; une seule machine suffit à la charge de StarSail (Dependency-Track conseille une base dédiée en production) | Aucune règle d'hébergement ni volume de données décrits | Matthieu et Alyssa | Phase 3 |
 | H6 | Une machine du réseau interne, autre que le serveur de production, peut accueillir le runner | Seuls deux serveurs sont décrits (p. 2) | Nico | Phase 0 |
 | H7 | Deux personnes consacrent chacune la moitié de leur temps à la phase en cours | Disponibilité des équipes non décrite | Alyssa | Phase 0 |
 
@@ -748,12 +750,12 @@ estimation, à refaire en phase 0 avec les équipes.
 | 0 | Runner auto-hébergé | 0,5 | 1 | 2 | 1,1 |
 | 1 | Workflow de construction, nommage, Hadolint | 2 | 3 | 6 | 3,3 |
 | 1 | Tests existants rejoués, couverture | 1 | 2 | 4 | 2,2 |
-| 1 | Registre fermé aux postes | 0,5 | 1 | 2 | 1,1 |
+| 1 | Registry fermé aux postes | 0,5 | 1 | 2 | 1,1 |
 | 1 | Atelier GitHub Actions, documentation | 1 | 2 | 3 | 2 |
 | 2 | Analyses bloquantes, tri des premiers résultats | 2 | 4 | 8 | 4,3 |
 | 2 | Dependabot | 0,5 | 1 | 2 | 1,1 |
 | 2 | Signature Cosign et vérification | 1 | 2 | 4 | 2,2 |
-| 2 | Machine de supervision, Dependency-Track | 2 | 3 | 6 | 3,3 |
+| 2 | Machine de monitoring, Dependency-Track | 2 | 3 | 6 | 3,3 |
 | 3 | VictoriaMetrics, vmagent, Grafana, Alertmanager | 2 | 4 | 7 | 4,2 |
 | 3 | GlitchTip dans l'application | 1 | 2 | 4 | 2,2 |
 | 3 | Uptime Kuma, ntfy, Jira | 1 | 2 | 3 | 2 |
@@ -761,7 +763,7 @@ estimation, à refaire en phase 0 avec les équipes.
 | 4 | Tests Cypress des parcours principaux | 5 | 8 | 15 | 8,7 |
 | 4 | ZAP et k6 | 1 | 2 | 4 | 2,2 |
 | 4 | Molecule sur tous les rôles | 3 | 5 | 10 | 5,5 |
-| 4 | Déploiement automatique sans coupure, rollback automatique | 4 | 7 | 12 | 7,3 |
+| 4 | Deployment automatique sans coupure, rollback automatique | 4 | 7 | 12 | 7,3 |
 | 4 | Migrations compatibles, testées | 1 | 2 | 4 | 2,2 |
 | 5 | PRA : DMIA, PDMA, sauvegardes chiffrées multiples | 2 | 3 | 6 | 3,3 |
 | 5 | Exercice de reprise | 1 | 2 | 3 | 2 |
@@ -788,7 +790,7 @@ gantt
   1 Construction (A2)      :p1, after p0, 9d
   2 Sécurité (A1)          :p2, after p1, 11d
   3 Alertes (A4)           :p3, after p2, 12d
-  4 Mise en production (A3):p4, after p3, 26d
+  4 Deployment (A3):p4, after p3, 26d
   5 Reprise et savoirs (A5):p5, after p4, 11d
   section En continu
   Documentation au fil de l'eau :doc, 2027-01-04, 78d
