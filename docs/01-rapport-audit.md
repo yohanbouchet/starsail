@@ -85,7 +85,7 @@ les processus internes du client.
 **Premières hypothèses.** À la première lecture des documents, cinq
 causes semblaient expliquer la plupart des difficultés : des images
 construites sur les postes, avec un tag transmis par e-mail ; l'absence
-d'intégration continue, qui fait découvrir bugs et CVE trop tard ; une
+de CI (Continuous Integration), qui fait découvrir bugs et CVE trop tard ; une
 mise en production manuelle, avec coupure ; des retours par e-mail ;
 des versions, secrets et droits non inventoriés. Les sections 3 à 5 les
 vérifient et les complètent.
@@ -318,7 +318,7 @@ les risques de sécurité figurent dans les faiblesses et les menaces.
 
 Les faiblesses sont détaillées et classées dans la section 5.
 
-- **W1** : images construites sur les postes, sans intégration continue
+- **W1** : images construites sur les postes, sans CI
   (p. 3).
 - **W2** : nommage des images « pas toujours respecté », ce qui « peut
   provoquer » des erreurs de déploiement (Ops p. 6-7).
@@ -546,7 +546,7 @@ W10 est de niveau élevé.
 **A1 – Intégrer la sécurité dans la chaîne**
 
 - **Trivy**, déjà utilisé, est lancé à chaque construction et bloque les
-  failles critiques ; sa version est figée par son empreinte (T3).
+  failles critiques ; sa version est figée par son digest (T3).
 - **Semgrep** analyse le code PHP et TypeScript (SAST).
 - **Gitleaks** détecte les secrets dans le code ; ceux-ci sont rangés
   dans les secrets chiffrés de GitHub et dans Ansible Vault.
@@ -572,19 +572,19 @@ avec un compte nominatif sur chaque service.
 
 | Famille de tests | Solution | Moment |
 |---|---|---|
-| Unitaires, intégration, analyse statique | PHPUnit, Jest, PHPStan, ESLint, Semgrep, ShellCheck | Chaque modification |
+| Unitaires, intégration, static analysis | PHPUnit, Jest, PHPStan, ESLint, Semgrep, ShellCheck | Chaque modification |
 | Infrastructure | Molecule et TestInfra, sur tous les rôles Ansible | Chaque modification de l'infrastructure |
 | Bout en bout, sécurité en fonctionnement | Cypress, ZAP | Préproduction |
 | Charge | k6, depuis une autre machine que celle testée | Avant une version importante |
-| Après déploiement | Test de fumée par Ansible, Uptime Kuma | Chaque mise en production |
+| Après déploiement | Smoke test par Ansible, Uptime Kuma | Chaque mise en production |
 | Restauration | pgBackRest, sur un volume représentatif | Régulièrement (A5) |
 
 La chaîne met en production avec Ansible, sans coupure : la nouvelle
 version démarre à côté de l'ancienne, le trafic ne bascule qu'après le
-test de fumée, sinon la version précédente est redéployée. Seule la
+smoke test, sinon la version précédente est redéployée. Seule la
 branche principale, relue et approuvée, est déployable ; la date reste
 fixée avec le client. Les évolutions du schéma de la base doivent rester
-compatibles avec la version précédente, pour qu'un retour arrière
+compatibles avec la version précédente, pour qu'un rollback
 n'oblige pas à restaurer la base (non décrit dans les documents : à
 vérifier avec les Dev). Les précisions sur la charge, la restauration et
 les rôles Ansible viennent de retours d'expérience (section 2.1).
@@ -597,7 +597,7 @@ les rôles Ansible viennent de retours d'expérience (section 2.1).
   vérifie la disponibilité depuis l'extérieur.
 - Chaque alerte part par e-mail, en notification sur téléphone et
   ordinateur (**ntfy**) et en ticket **Jira**, avec le lien vers sa
-  procédure (A5) ; **PagerDuty** est une option en cas d'astreinte. Les
+  procédure (A5) ; **PagerDuty** est une option si un on-call est mis en place. Les
   retours entre équipes passent aussi par Jira.
 - Ces outils sont hébergés hors du serveur de production, pour qu'une
   panne de celui-ci ne coupe pas aussi les alertes.
@@ -617,7 +617,7 @@ les rôles Ansible viennent de retours d'expérience (section 2.1).
   préproduction « iso-production » pourrait servir de secours (capacité
   non documentée).
 - **Base documentaire** dans le dépôt, relue comme le code : déploiement
-  et retour arrière, une procédure par alerte, PRA, décisions techniques,
+  et rollback, une procédure par alerte, PRA, décisions techniques,
   guide d'arrivée. Elle remplace la procédure envoyée par e-mail à chaque
   livraison (Dev p. 5, Ops p. 7). **Confluence** est une option pour la
   documentation générale, portée par le pôle Qualité.
@@ -679,7 +679,7 @@ sauvegarde décrite, un seul serveur de production). Les cinq axes
 s'appuient sur l'existant et se mettent en place progressivement.
 Prochaine étape : les spécifications techniques du pipeline modernisé,
 qui préciseront l'architecture cible (diagramme TO-BE), les choix
-d'outils, le plan de migration par phases avec son retour arrière, et
+d'outils, le plan de migration par phases avec son rollback, et
 les indicateurs avec leur valeur actuelle et leur cible.
 
 ## Annexes
@@ -698,24 +698,27 @@ verdicts, le budget et les familles de licences.
 |---|---|
 | Artefact | Produit de la construction du code ; ici, l'image Docker. |
 | AS-IS, TO-BE | Fonctionnement actuel (« tel quel ») et fonctionnement visé. |
-| CI/CD | Intégration et livraison continues : chaîne automatique qui construit, teste et livre chaque modification du code. |
+| CI/CD | *Continuous Integration / Continuous Delivery* : chaîne automatique qui construit, teste et livre chaque modification du code. |
 | CVE | *Common Vulnerabilities and Exposures* : identifiant public d'une faille de sécurité connue. |
 | DevSecOps | Pratiques qui intègrent la sécurité à chaque étape de la chaîne DevOps. |
+| Digest | Identifiant calculé à partir du contenu d'une image : il change si un seul octet change, contrairement à un tag. |
 | DMIA, PDMA | Durée maximale d'interruption acceptable ; perte de données maximale admissible (guide du SGDSN). |
 | DORA | *DevOps Research and Assessment* : programme de recherche qui définit cinq indicateurs de la livraison logicielle (délai entre une modification et sa mise en production, fréquence des déploiements, taux d'échec, temps de rétablissement après un déploiement raté, part des déploiements imprévus dus à un incident). |
 | GitOps | Déploiement piloté par un dépôt Git qui décrit l'état voulu ; un outil aligne l'infrastructure sur ce dépôt. |
+| On-call | Permanence : une personne joignable en dehors des heures de travail pour traiter les alertes. |
 | OWASP | *Open Worldwide Application Security Project* : fondation qui publie des référentiels de sécurité, dont les « Top 10 ». |
 | PRA, PCA | Plan de reprise d'activité (redémarrer après un incident) ; plan de continuité d'activité (continuer pendant l'incident). |
 | Pull request | Proposition de modification du code, relue et approuvée avant d'être intégrée. |
 | Registre | Serveur qui stocke les images Docker. |
 | RGPD | Règlement général sur la protection des données (règlement européen 2016/679). |
+| Rollback | Retour à la version précédente après un échec. |
 | Runner | Machine qui exécute les étapes de la chaîne CI/CD. |
 | SAST | *Static Application Security Testing* : analyse de sécurité du code source, sans l'exécuter. |
 | SBOM | *Software Bill of Materials* : inventaire des composants d'un logiciel. |
 | SCA | *Software Composition Analysis* : analyse des dépendances et de leurs failles connues. |
+| Smoke test | Test rapide, juste après un déploiement, qui vérifie que l'application répond. |
 | SWOT, TOWS | Forces, faiblesses, opportunités, menaces ; la matrice TOWS croise ces cases pour en tirer des stratégies. |
-| Tag | Étiquette qui identifie la version d'une image Docker. |
-| Test de fumée | Test rapide, juste après un déploiement, qui vérifie que l'application répond. |
+| Tag | Nom qui identifie la version d'une image Docker ; il peut être déplacé, contrairement au digest. |
 
 ### Annexe C – Sources et références
 
